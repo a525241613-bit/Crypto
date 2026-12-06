@@ -63,7 +63,7 @@ button.rf{background:var(--chip);color:var(--tx);border:1px solid var(--line);bo
   <div class="bar"><span><i id="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--dim);margin-right:6px"></i><span id="st">準備中…</span></span><button class="rf" id="rf">刷新</button></div>
   <div id="list"><div class="msg">載入中…</div></div>
 </div>
-<p class="note"><b>版本 v7（紅漲綠跌・價位式計畫・條件符合度）</b><br>資料來源：OKX 公開 API（永續合約 USDT，成交額前 100）。RSI、量比以 1 小時 K 線計算（量比＝最新已收盤 K 線成交量 ÷ 前 24 根平均）。價格經 WebSocket 即時更新，指標每 5 分鐘自動重算。OI 變化為與本機約 1 小時前的記錄比較（首次使用需累積約 5 分鐘以上才會顯示）。「條件符合度」共 7 項（強弱分、RSI、量比、確認價、止損距離、OI、BTC 方向），僅供快速檢查，網頁門檻與自動交易程式不完全相同；進場/止損/止盈由 1 小時 ATR、近 12 小時高低點推算（止盈 1.5R / 3R，槓桿上限＝強平距離的 60%），強弱分、潛伏評分為簡易規則估算，僅供參考，不構成投資建議。</p>
+<p class="note"><b>版本 v8（修正開啟時卡在載入中）</b><br>資料來源：OKX 公開 API（永續合約 USDT，成交額前 100）。RSI、量比以 1 小時 K 線計算（量比＝最新已收盤 K 線成交量 ÷ 前 24 根平均）。價格經 WebSocket 即時更新，指標每 5 分鐘自動重算。OI 變化為與本機約 1 小時前的記錄比較（首次使用需累積約 5 分鐘以上才會顯示）。「條件符合度」共 7 項（強弱分、RSI、量比、確認價、止損距離、OI、BTC 方向），僅供快速檢查，網頁門檻與自動交易程式不完全相同；進場/止損/止盈由 1 小時 ATR、近 12 小時高低點推算（止盈 1.5R / 3R，槓桿上限＝強平距離的 60%），強弱分、潛伏評分為簡易規則估算，僅供參考，不構成投資建議。</p>
 <div id="dt" hidden>
  <div class="dh"><button id="bk">‹ 返回</button><div style="flex:1"><b id="dn"></b> <b id="dp"></b> <span id="dc"></span></div></div>
  <div class="ds" id="ds"></div>
@@ -168,8 +168,6 @@ async function load(){
 }
 function stamp(){if(lastFull)$("st").textContent="指標更新 "+new Date(lastFull).toLocaleTimeString("zh-TW",{hour12:false})+"，價格即時"}
 // 啟動：先顯示上次快取，再背景更新
-const cache=ld("cache","null");
-if(cache&&cache.d){DATA=cache.d;MAP={};DATA.forEach(c=>MAP[c.id]=c);lastFull=cache.t;recalc();render();stamp()}
 setInterval(()=>{if(!document.hidden&&Date.now()-lastFull>300000)load()},30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(Date.now()-lastFull>300000)load();else if(!ws||ws.readyState>1)connect()}});
 
@@ -363,6 +361,10 @@ cvs.onpointerup=()=>{
 $("tabs").innerHTML=TABS.map(t=>`<button class="tab${t[0]===cur?" on":""}" data-k="${t[0]}">${t[1]}</button>`).join("");
 $("tabs").onclick=e=>{const k=e.target.dataset.k;if(!k)return;cur=k;[...$("tabs").children].forEach(b=>b.classList.toggle("on",b.dataset.k===k));render()};
 $("rf").onclick=load;
+try{ // 先顯示上次快取（必須放在所有函式與常數宣告之後）
+  const cache=ld("cache","null");
+  if(cache&&cache.d){DATA=cache.d;MAP={};DATA.forEach(c=>MAP[c.id]=c);lastFull=cache.t;recalc();render();stamp()}
+}catch(e){DATA=[];try{localStorage.removeItem("cache")}catch(x){}}
 load();
 </script>
 </body>
